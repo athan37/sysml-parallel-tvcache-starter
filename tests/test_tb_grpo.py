@@ -5,6 +5,13 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
+import pytest
+
+pytest.importorskip("yaml")
+pytest.importorskip("httpx")
+pytest.importorskip("pyarrow")
+pytest.importorskip("tvclient")
+
 from tvclient import Sandbox
 
 from deepswe_tvcache.analyze import epoch_stats
@@ -74,6 +81,10 @@ def test_reward_mapping():
     assert compute_score(solution_str="no mark") == -1.0
 
 
+@pytest.mark.skipif(
+    not Path("vendor/container-manager/tasks_medium_network_skip").is_dir(),
+    reason="container-manager task tree is not checked out",
+)
 def test_load_one_medium_task():
     tasks = load_tasks(Path("vendor/container-manager/tasks_medium_network_skip"), limit=1)
     assert tasks[0].task_id

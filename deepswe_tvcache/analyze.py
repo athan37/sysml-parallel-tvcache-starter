@@ -6,10 +6,8 @@ import argparse
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
+from statistics import fmean, median
 from typing import Any, Dict, List
-
-import matplotlib.pyplot as plt
-import numpy as np
 
 
 def load_trajs(path: Path) -> List[dict]:
@@ -45,7 +43,7 @@ def per_tool_stats(trajs: List[dict]) -> Dict[str, Dict[str, float]]:
     for name, ns in by_tool_turns.items():
         out[name] = {
             "n_turns_with_tool": len(ns),
-            "mean_calls_when_present": float(np.mean(ns)),
+            "mean_calls_when_present": float(fmean(ns)),
             "parallel_fraction_when_present": parallel_fraction(ns),
         }
     return out
@@ -55,8 +53,10 @@ def pass_at_k(trajs: List[dict]) -> Dict[str, float]:
     by_task: Dict[str, List[float]] = defaultdict(list)
     for r in trajs:
         by_task[r["task_id"]].append(float(r.get("reward", 0)))
-    pass1 = np.mean([rewards[0] for rewards in by_task.values() if rewards]) if by_task else 0.0
-    passk = np.mean([max(rewards) for rewards in by_task.values()]) if by_task else 0.0
+    first = [rewards[0] for rewards in by_task.values() if rewards]
+    best = [max(rewards) for rewards in by_task.values()]
+    pass1 = fmean(first) if first else 0.0
+    passk = fmean(best) if best else 0.0
     return {"pass@1": float(pass1), "pass@k": float(passk), "n_tasks": len(by_task)}
 
 
@@ -81,9 +81,9 @@ def cache_stats(trajs: List[dict]) -> Dict[str, float]:
     return {
         "n_calls": total,
         "hit_rate": hits / total if total else 0.0,
-        "median_latency_ms": float(np.median(lat)) if lat else 0.0,
-        "mean_latency_ms": float(np.mean(lat)) if lat else 0.0,
-        "median_tool_s": float(np.median(tool_s)) if tool_s else 0.0,
+        "median_latency_ms": float(median(lat)) if lat else 0.0,
+        "mean_latency_ms": float(fmean(lat)) if lat else 0.0,
+        "median_tool_s": float(median(tool_s)) if tool_s else 0.0,
     }
 
 
@@ -99,7 +99,7 @@ def epoch_stats(trajs: List[dict]) -> Dict[str, Dict[str, float]]:
         out[str(epoch)] = {
             "hit_rate": stats["hit_rate"],
             "n_calls": stats["n_calls"],
-            "mean_reward": float(np.mean(rewards)) if rewards else 0.0,
+            "mean_reward": float(fmean(rewards)) if rewards else 0.0,
             "median_tool_s": stats["median_tool_s"],
         }
     return out
@@ -113,16 +113,19 @@ def setup_vs_rest(trajs: List[dict], setup_steps: int = 3) -> Dict[str, float]:
     return {
         "setup_parallel_fraction": parallel_fraction(setup),
         "rest_parallel_fraction": parallel_fraction(rest),
-        "setup_mean_calls": float(np.mean(setup)) if setup else 0.0,
-        "rest_mean_calls": float(np.mean(rest)) if rest else 0.0,
+        "setup_mean_calls": float(fmean(setup)) if setup else 0.0,
+        "rest_mean_calls": float(fmean(rest)) if rest else 0.0,
     }
 
 
 def plot_cdf(counts: List[int], out: Path, title: str) -> None:
+    """Write a calls-per-turn CDF. Matplotlib is imported only when a plot is drawn."""
     if not counts:
         return
-    xs = np.sort(np.array(counts, dtype=float))
-    ys = np.arange(1, len(xs) + 1) / len(xs)
+    import matplotlib.pyplot as plt
+
+    xs = sorted(float(count) for count in counts)
+    ys = [(index + 1) / len(xs) for index in range(len(xs))]
     plt.figure(figsize=(5, 3.5))
     plt.step(xs, ys, where="post")
     plt.xlabel("tool calls per turn")
@@ -149,7 +152,7 @@ def main() -> None:
         "n_rollouts": len(trajs),
         "n_turns": len(counts),
         "parallel_turn_fraction": parallel_fraction(counts),
-        "mean_calls_per_turn": float(np.mean(counts)) if counts else 0.0,
+        "mean_calls_per_turn": float(fmean(counts)) if counts else 0.0,
         "max_calls_per_turn": int(max(counts)) if counts else 0,
         "per_tool": per_tool_stats(trajs),
         "pass": pass_at_k(trajs),
