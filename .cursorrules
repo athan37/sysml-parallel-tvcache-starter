@@ -72,3 +72,9 @@ Source: `docs/tvcache-midpoint-poster-v42.pptx`. **Exp** A/B/C = experiment mode
 - Live Harbor waves need the **Mac awake** (tunnel + Docker). Laptop sleep → stop Mac wave + `scancel` interactive GPU jobs; NERSC CPU downloads (e.g. `sysml-hf-flash`) can keep going.
 - Kill a stuck Mac wave with `kill -9` on the wave/harbor PIDs if you must preserve a READY NERSC alloc — bash `EXIT` trap in `run_harbor_wave.sh` runs `scancel`.
 - Qwen3.8-Flash-Next-FP8 on Perlmutter A100 (SM80): Triton/DeepGEMM FP8 MoE need SM≥8.9. Try `--moe-backend marlin` (+ often `--enable-expert-parallel`); plain TP4+triton fails. Official recipe is Hopper H100/H200 TEP.
+
+## Final submission / consolidation habits
+
+- After poster: freeze Table 2 numbers in README; prefer docs polish PR over re-running matched waves unless Gary asks.
+- Work from a non-Desktop clone (`~/src/…`) if Desktop git hits errno 11 / Resource deadlock avoided (often iCloud). Do not force-push or merge teammate branches (`sophie`, open PRs) without Gary confirm.
+- Gradescope pack: GitHub `main` SHA + `docs/tvcache-final-poster.pdf` + README/report. Ask before merging polish PR to `main`, closing teammate PRs, or uploading Gradescope.

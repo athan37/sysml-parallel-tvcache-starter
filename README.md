@@ -59,7 +59,7 @@ run_experiment.sh none
 
 | Step | Code | What it does |
 | --- | --- | --- |
-| Mode | `scripts/run_experiment.sh` | `none` → Exp A; `sequential` → Exp B (`TvcacheLoopbackPi`); `parallel` still stub |
+| Mode | `scripts/run_experiment.sh` | `none` → Exp A; `sequential` → Exp B (`TvcacheLoopbackPi`); `parallel` → Exp C **Design A** |
 | Serve | `serve_up()` in `scripts/run_harbor_wave.sh` → `scripts/nersc_serve_model.sbatch` | `salloc --gpus-per-node=$SYSML_GPUS`, then `vllm serve --tensor-parallel-size $SYSML_TENSOR_PARALLEL_SIZE` |
 | Bridge | `bridge_up()` in `scripts/run_harbor_wave.sh` | SSH forward + `sysml-model-gateway` (OpenAI Chat Completions proxy: `model.sock` → tunnel → vLLM) |
 | Harbor | `run_task()` → `harbor run … -a …LoopbackPi` / `TvcacheLoopbackPi` | Builds agent/verifier containers from the task folder; spawns up to **n** Pi agents |
@@ -77,11 +77,15 @@ Key files in order: `run_experiment.sh` → `run_harbor_wave.sh` → `nersc_serv
 ```text
 README.md                 teammate entrypoint
 artifacts/
-  expA-traces-A0-A2.zip   curated Pi sessions + summaries (~5 MB; not full jobs/)
+  expA-traces-A0-A2.zip                      curated Exp A Pi sessions (~5 MB)
+  tmax8-matched-traces-none-seq-desA.zip     matched TMax-8 none/seq/Design A (~3 MB)
 docs/
   project_assignment.pdf
-  workload_characterization_report.md      Exp A cells A0–T2 (one table; extend by row)
+  workload_characterization_report.md      Exp A cells A0–T2 + Exp B/C + OSWorld pointer
   parallel_prompt_stress_report.md         forced-parallel Multitool stress (not natural Exp A)
+  tvcache-final-poster.pdf                 Gradescope-ready final poster PDF
+  tvcache-final-poster.pptx                editable final poster
+  tvcache-midpoint-poster-v42.pptx         design-source deck (Design A/B/C)
 parallel_tvcache/         Harbor/Pi adapters, model transport, measurement, cache prototype
 variants/
   deep-swe-setup/         DeepSWE setup-in-instruction tasks (A0–A3b, B1)
@@ -153,13 +157,14 @@ bash scripts/tvcache_tool_gateway.sh stop
 bash scripts/tvcache_server.sh stop
 ```
 
-## Project status — 2026-11-13
+## Project status — 2026-12-12 (poster done; final submission polish)
 
 | Experiment | Mode flag | What we measure | Status |
 | --- | --- | --- | --- |
 | **A** | `none` | Reward; parallel-turn fraction; cross-rollout TCG prefix | **Harbor + Pi** throughout (except B1 Mini-SWE). DeepSWE tasks ×9B/27B: reward 0 (task hard). **Pipeline proven** on **TMax** short tasks ×27B×Pi: **T1 5/5**, **T2 40/40** reward 1.0 on 8 valid tasks — `docs/workload_characterization_report.md` |
 | **B** | `sequential` | Sequential TVCache hit rate / tool-wait (shared TCG across concurrent pass@k) | **Matched TMax-8 done** (2026-11-05): prefix `tmax-qwen38-27b-easy8-tvcache-seq-t100-xh` — **40/40** reward 1.0 · call hit **9.0%** · turn hit **8.7%** · tool-wait saved **−5.2%** (outlier slow hit). TCP gateway + `/home/user`. |
-| **C** | `parallel` | Parallel-aware TVCache — **Design A** (per-call HIT/WAIT/EXECUTE) | **Matched TMax-8 done** (2026-11-13): prefix `tmax-qwen38-27b-easy8-tvcache-desA-t100-xh` — **pass@5 8/8** · call hit **9.5%** · turn hit **10.2%** · tool-wait saved **+0.5%** · 1× `inflight` WAIT. Design B/C later. |
+| **C** | `parallel` | Parallel-aware TVCache — **Design A** (per-call HIT/WAIT/EXECUTE) | **Matched TMax-8 done** (2026-11-13): prefix `tmax-qwen38-27b-easy8-tvcache-desA-t100-xh` — **pass@5 8/8** · call hit **9.5%** · turn hit **10.2%** · tool-wait saved **+0.5%** · 1× `inflight` WAIT. Design B/C not shipped. |
+| **OSWorld** | CUA `session.step` path (not `run_experiment.sh`) | Cross-rollout reuse on desktop Impress · none / sequential / Design A | **Poster cell done** (2026-12-05): 8 Impress × k=5 · Design A call hit **≈14.4%** · tool-wait saved **≈13.2%**. Runner: `scripts/osworld_tvcache/` · numbers below + report. |
 
 One runner; pick the mode you want (A-only, B-only, C-only, or `all`). It does **not** re-run other modes unless you pass `all`.
 
@@ -244,9 +249,14 @@ CDF = fraction of assistant turns with **at most** *k* model-emitted tool calls 
 
 | Configuration | Per-call hit rate (%) | Per-turn hit rate (%) | Tool-wait time saved (%) | pass@1 | pass@5 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| **No cache reuse** (Exp A `none`, matched contract above) | N/A | N/A | **0** (reference) | **8/8 (100%)** | **8/8 (100%)** |
-| Existing single-call TVCache (Exp B) | **9.0%** | **8.7%** | **−5.2%** | **8/8 (100%)** | **8/8 (100%)** |
-| Parallel-aware TVCache (Exp C Design A) | **9.5%** | **10.2%** | **+0.5%** | **8/8 (100%)** | **8/8 (100%)** |
+| **No cache reuse** (Exp A `none`, matched TMax-8) | N/A | N/A | **0** (reference) | **8/8 (100%)** | **8/8 (100%)** |
+| Existing single-call TVCache (Exp B, TMax-8) | **9.0%** | **8.7%** | **−5.2%** | **8/8 (100%)** | **8/8 (100%)** |
+| Parallel-aware TVCache (Exp C Design A, TMax-8) | **9.5%** | **10.2%** | **+0.5%** | **8/8 (100%)** | **8/8 (100%)** |
+| **OSWorld** none (8 Impress × k=5, CUA) | **0** | — | **0** | timing-only | timing-only |
+| **OSWorld** sequential | **≈1.2%** | — | **≈1.0%** | timing-only | timing-only |
+| **OSWorld** Design A | **≈14.4%** (durable ≈1.6% + inflight ≈12.8%) | — | **≈13.2%** | timing-only | timing-only |
+
+**OSWorld** is a separate Harbor+CUA path (`scripts/osworld_tvcache/`), not the TMax `run_experiment.sh` contract. Poster primary metrics = `per_call_hit_rate` + `tool_wait_saved_rate` on Harbor `session.step` RPC (not absolute backend wall vs none).
 
 **pass@5 (no-cache T2 / Exp B):** task solved if any of the 5 concurrent trials has verifier reward 1.0 → **8/8** (all 40 graded trials reward 1.0).  
 **pass@1:** first trial per task among the k=5 batch → also **8/8** (no-cache T2 and Exp B).
@@ -255,7 +265,9 @@ CDF = fraction of assistant turns with **at most** *k* model-emitted tool calls 
 
 **Exp C Design A matched TMax-8 (2026-11-13):** prefix `tmax-qwen38-27b-easy8-tvcache-desA-t100-xh` · env `configs/models/qwen3.8-27b-tmax-easy8-tvcache-desA.env.example` · `SYSML_TVCACHE_DESIGN=A` · agent `TvcacheLoopbackPi`. **pass@5 / pass@1 = 8/8**; graded trials **39/40** reward 1.0 (one `AgentTimeoutError` on `task_004783` retry after gateway cwd fix). Metrics (`tvcache-metrics.jsonl` / `tvcache-summary.json`): **252** tool calls · **24** reuse hits (incl. **1** `inflight` WAIT) · **228** misses → **9.5%** per-call · **10.2%** per-turn (21/206 tool-turns) · tool-wait saved **+0.5%**. Poster: `docs/tvcache-midpoint-poster-v42.pptx`. Note: first attempt at `task_004783` failed when macOS gateway daemon `chdir("/")` broke `tvclient` `./rollouts` mkdir — fixed in `tvcache_tool_gateway.sh` (`chdir($ROOT)`); task re-run appended to same wave metrics.
 
-**Container-warmup timing (PR #3+):** the tool gateway pays one best-effort no-op `docker exec` per container **before** the tool-wait clock. It is logged as `event=warmup` and is not counted as a call, hit, or miss. The Table 2 rows above were collected **before** this policy; rerun Exp B and Exp C together before comparing them under the new definition. Warmup failures/timeouts are logged and never block the real tool call.
+**Container-warmup timing (PR #3+):** the tool gateway pays one best-effort no-op `docker exec` per container **before** the tool-wait clock (`event=warmup`; not a call/hit/miss). **Handout / poster TMax-8 Table 2 rows above are the pre-warmup matched runs** (frozen for the course poster). Live code includes warmup; do not mix absolute tool-wait seconds across pre- vs post-warmup waves without a joint re-run. Warmup failures/timeouts are logged and never block the real tool call.
+
+**Final poster files:** `docs/tvcache-final-poster.pdf` (Gradescope) · `docs/tvcache-final-poster.pptx` (editable). Midpoint design deck remains `docs/tvcache-midpoint-poster-v42.pptx`.
 
 ### Experiment A — primary completed cell (2026-11-01)
 
@@ -289,8 +301,10 @@ bash scripts/run_experiment.sh none   # prefer Terminal.app / screen
 | Owner track | Status |
 | --- | --- |
 | Exp A (`none`) | Cells through **T2** — DeepSWE **tasks** stay reward 0; **same Pi harness** + TMax tasks → reward 1.0 (pipeline OK). Mini-SWE = B1 only |
-| Exp B sequential TVCache | **Matched TMax-8 Table 2 filled** (9.0% / 8.7% / −5.2%; 40/40). Coordinate Exp C with Saifei |
-| Exp C | Natural parallel already >0 on 27B×Pi; forced Multitool stress optional — see stress report |
+| Exp B sequential TVCache | **Matched TMax-8 Table 2 filled** (9.0% / 8.7% / −5.2%; 40/40) |
+| Exp C Design A | **Matched TMax-8 Table 2 filled** (9.5% / 10.2% / +0.5%; pass@5 8/8) |
+| OSWorld CUA Design A | **Poster cell filled** (8 Impress × k=5; Design A ≈14.4% hit / ≈13.2% tool-wait saved) |
+| Course poster | Presented; PDF/PPTX under `docs/tvcache-final-poster.*` |
 
 ### Experiment A — historical 3-task cell (2026-10-30)
 
@@ -380,6 +394,19 @@ When finished: `ssh perlmutter scancel -u <user> -n sysml-char-9b`
 bash scripts/analyze_characterization_wave.sh "$SYSML_JOB_PREFIX"
 # → results/characterization/<prefix>/parallel_summary.json (+ gpu-monitor.log if present)
 ```
+
+## Final course submission (Gradescope)
+
+| Upload / paste | Path or value |
+| --- | --- |
+| Code | GitHub `main` of this repo after the polish PR merges · SHA in the Gradescope text box |
+| Poster PDF | `docs/tvcache-final-poster.pdf` |
+| Poster editable | `docs/tvcache-final-poster.pptx` |
+| Evidence write-up | Root `README.md` Tables 1–2 + `docs/workload_characterization_report.md` |
+| Re-analyze Exp A | Unzip `artifacts/expA-traces-A0-A2.zip` |
+| Re-analyze TMax-8 | Unzip `artifacts/tmax8-matched-traces-none-seq-desA.zip` |
+
+Do **not** commit `.env`, `.local-smoke/`, `jobs/`, or `results/`. Prefer a clone under `~/src/…` if Desktop/iCloud hits `Resource deadlock avoided` on git.
 
 ## References
 

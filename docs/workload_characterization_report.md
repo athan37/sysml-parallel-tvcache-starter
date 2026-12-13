@@ -84,3 +84,30 @@ Analyze: `bash scripts/analyze_characterization_wave.sh <prefix>` (optional `--b
 | **easy8 (handout)** | `tmax-qwen38-27b-easy8-tvcache-seq-t100-xh` | all 8 ids in `experiment-tasks-tmax-easy8.txt` | **40/40** (pass@5 **8/8**) | **256** calls · **23** hits · call **9.0%** · turn **8.7%** (18/208) · tool-wait saved **−5.2%** |
 
 Handout Table 2 Exp B row = **easy8** (`tvcache-summary.json`). Pilot pooled ~16% hit was 3-task warm-up only. Tool-wait % is vs median clean miss (<5s); one ~76s labeled hit makes the counterfactual negative — typical hits are ~1ms. Ops: Pi↔gateway **TCP** `host.docker.internal:17878`; sandbox workdir **`/home/user`**; start TVCache via `screen` / `os.setsid` (Cursor-shell `nohup` can reap `:17878`). Teammate entry: root `README.md`.
+
+---
+
+## Exp C — Design A TVCache (2026-11-13)
+
+**Not** an Exp A cell. Same matched TMax-8 contract as Exp B; mode `parallel` → `SYSML_TVCACHE_DESIGN=A` (`InflightCoordinator` HIT/WAIT/EXECUTE on the Mac tool gateway).
+
+| Wave | Prefix | Reward | TVCache tools / Table 2 |
+| --- | --- | --- | --- |
+| **easy8 (handout)** | `tmax-qwen38-27b-easy8-tvcache-desA-t100-xh` | pass@5 **8/8** (39/40 graded reward 1.0) | **252** calls · **24** reuse hits (incl. **1** `inflight`) · call **9.5%** · turn **10.2%** (21/206) · tool-wait saved **+0.5%** |
+
+Env: `configs/models/qwen3.8-27b-tmax-easy8-tvcache-desA.env.example`. Curated pack: `artifacts/tmax8-matched-traces-none-seq-desA.zip`. Design B/C not implemented in the live gateway.
+
+---
+
+## OSWorld — CUA Design A poster cell (2026-12-05)
+
+Separate from TMax/`run_experiment.sh`. Harbor + CUA on GCP probe `sysml-tvcache-osworld-probe` · NERSC **Qwen3.5-4B+LoRA ep2** · **8 Impress** (`configs/osworld-designA-favored-8.txt`) × **k=5**. Metric = Harbor `session.step` RPC only.
+
+| Mode | Per-call hit | Tool-wait saved | Backend RPC (approx) |
+| --- | ---: | ---: | ---: |
+| none | **0** | **0** | ≈1987s |
+| sequential | **≈1.2%** | **≈1.0%** | ≈2619s |
+| Design A | **≈14.4%** (durable ≈1.6% + inflight ≈12.8%) | **≈13.2%** (−310s vs CF) | ≈2033s |
+
+Poster primary = hit rate + tool-wait saved (not absolute backend vs none). Runners: `scripts/osworld_tvcache/`. Do **not** edit the pptx for label text — call the cell **OSWorld** in copy-paste.
+
