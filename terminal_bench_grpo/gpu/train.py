@@ -2,7 +2,7 @@
 
 The process execs ``verl.trainer.main_ppo``. It does not start or stop
 tvcache-rust; ``scripts/gpu/run_tb_grpo_nersc.sbatch`` owns that server.
-The CPU stand-in is ``python -m terminal_bench_grpo.cpu.train``.
+The Apple run is ``python -m terminal_bench_grpo.mlx.train``.
 """
 
 from __future__ import annotations

@@ -20,7 +20,6 @@ from terminal_bench_grpo.grpo.runtime import observe_cached_call
 from terminal_bench_grpo.grpo.advantages import grpo_advantages
 from terminal_bench_grpo.grpo.dataset import write_tb_parquet
 from terminal_bench_grpo.grpo.loop import run_training
-from terminal_bench_grpo.cpu.scripted import ScriptedPolicy
 from terminal_bench_grpo.grpo.reward import compute_score, terminal_bench_reward
 from terminal_bench_grpo.grpo.shelf import WarmShelf, attach_fork_bank
 from terminal_bench_grpo.grpo.tcg import InProcessTcg
@@ -55,6 +54,30 @@ class FakeSandbox(Sandbox):
 
     async def stop(self) -> None:
         self.started = False
+
+
+class ScriptedPolicy:
+    """Fixed bash script used only by these tests. A zero advantage does not bump the version."""
+
+    def __init__(self, commands: list[str] | None = None):
+        self.commands = list(commands or ["echo ready", "pwd"])
+        self.version = 0
+        self.sampler_version = 0
+        self.updates: list[list[float]] = []
+
+    async def sample(self, task: TbTask, trial: int) -> list[str] | None:
+        """Return the fixed commands. The task and trial do not change the script."""
+        del task, trial
+        return list(self.commands)
+
+    async def update(self, rows: list[dict], grouped_advantages: list[list[float]]) -> None:
+        """Record the step. A zero-advantage group leaves the version unchanged."""
+        del rows
+        flat = [advantage for group in grouped_advantages for advantage in group]
+        self.updates.append(flat)
+        if any(advantage != 0.0 for advantage in flat):
+            self.version += 1
+            self.sampler_version = self.version
 
 
 class AlternatingPolicy(ScriptedPolicy):

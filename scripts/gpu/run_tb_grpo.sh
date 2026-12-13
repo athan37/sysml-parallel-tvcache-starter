@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # GPU GRPO only. veRL samples the model and steps the weights.
 # Perlmutter: scripts/gpu/run_tb_grpo_nersc.sbatch
-# The scripted CPU check is scripts/cpu/run_tb_grpo_protocol.sh.
+# The Apple run is scripts/mlx/run_tb_grpo.sh.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck disable=SC1091

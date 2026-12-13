@@ -89,7 +89,6 @@ docs/
 parallel_tvcache/         Harbor/Pi adapters, model transport, measurement, cache prototype
 terminal_bench_grpo/      terminal-bench GRPO, separate from the Harbor wave
   gpu/                    veRL trainer. This is the GPU run
-  cpu/                    scripted stand-in for tests. No model
   mlx/                    Apple MLX LoRA run. 4-bit Qwen, local
   grpo/                   shared reward, advantages, and cache
 variants/
@@ -115,7 +114,6 @@ scripts/
   check_trial.py              post-trial check used by the wave
   gpu/run_tb_grpo.sh          GPU GRPO via veRL, cache off then cache on
   gpu/run_tb_grpo_nersc.sbatch  Perlmutter job for that GPU trainer
-  cpu/run_tb_grpo_protocol.sh CPU stand-in used to check the loop, no model
   mlx/run_tb_grpo.sh          Apple MLX GRPO. Short by default; see the script for the 10-epoch run
   run_one.sh                  optional local smoke only (k=1 n=1; not the experiment path)
   demo_cache.py               unwired in-memory cache demo
@@ -144,7 +142,7 @@ At run time the agent only gets **`instruction.md` + a live container**. Harbor 
 
 ## Terminal-bench GRPO
 
-This trainer is not the Harbor wave. The GPU run is `scripts/gpu/`. Submit it with `sbatch -A "$GPU_ACCOUNT" scripts/gpu/run_tb_grpo_nersc.sbatch` after setting `TB_CONTAINER_MANAGER` to a container-manager checkout. `scripts/cpu/run_tb_grpo_protocol.sh` repeats a fixed bash script and does not load a model. `terminal_bench_grpo/mlx/` is the Apple MLX LoRA run: 4-bit Qwen, 13 tasks, 8 rollouts, 10 epochs. `terminal_bench_grpo/grpo/` is the shared scoring and cache code these paths call.
+This trainer is not the Harbor wave. The GPU run is `scripts/gpu/`. Submit it with `sbatch -A "$GPU_ACCOUNT" scripts/gpu/run_tb_grpo_nersc.sbatch` after setting `TB_CONTAINER_MANAGER` to a container-manager checkout. `terminal_bench_grpo/mlx/` is the Apple MLX LoRA run: 4-bit Qwen, 13 tasks, 8 rollouts, 10 epochs. `terminal_bench_grpo/grpo/` is the shared scoring and cache code these paths call.
 
 CPU checks, from the repo root after `vendor/tvclient` is installed:
 
