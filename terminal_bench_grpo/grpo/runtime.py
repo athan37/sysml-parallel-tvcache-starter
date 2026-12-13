@@ -118,15 +118,25 @@ class MemoryRuntime:
         }
 
 
-async def observe_cached_call(executor: TvcacheToolExecutor, history: list[BashToolCall], call: BashToolCall) -> dict:
+async def observe_cached_call(
+    executor: TvcacheToolExecutor,
+    history: list[BashToolCall],
+    call: BashToolCall,
+    *,
+    join: bool = True,
+    producers: dict[tuple[str, tuple[str, ...]], tuple[int, float]] | None = None,
+) -> dict:
     """One TVCache lookup. Identical in-flight calls share that execution.
 
     Design A: concurrent rollouts in this process that miss the same bash key
     wait on the leader instead of starting a second sandbox command. ``/start``
     inside a miss is removed from ``tool_ms``. A join is ``source=inflight``.
+    ``producers`` records the epoch and command time of a miss so a later hit
+    can report the work it did not run again. The MLX run passes that map.
     """
     stateful = [item for item in history if item.will_mutate_state()]
     key = (executor.task_name, _prefix_hash(stateful), call.serialize())
+    path = tuple(item.serialize() for item in [*stateful, call])
 
     async def _do() -> tuple[str, dict]:
         started = time.perf_counter()
@@ -136,7 +146,10 @@ async def observe_cached_call(executor: TvcacheToolExecutor, history: list[BashT
         warmup_ms = float(getattr(executor, "last_warmup_ms", 0.0) or 0.0)
         tool_ms = max(0.0, wall_ms - warmup_ms)
         hit = executor.total_executions == before
+        producer = producers.get((executor.task_name, path)) if hit and producers is not None else None
         return value, {
+            "producer_epoch": producer[0] if producer is not None else None,
+            "producer_command_ms": producer[1] if producer is not None else None,
             "call_id": call.call_id,
             "name": "bash",
             "args": {"command": call.command},
@@ -145,11 +158,13 @@ async def observe_cached_call(executor: TvcacheToolExecutor, history: list[BashT
             "source": "hit" if hit else "miss",
             "latency_ms": tool_ms,
             "tool_ms": tool_ms,
+            "leader_tool_ms": tool_ms,
+            "avoided_tool_ms": 0.0,
             "warmup_ms": warmup_ms,
             "result_preview": (value or "")[:500],
         }
 
-    _value, meta = await _singleflight(key, _do)
+    _value, meta = await _singleflight(key, _do) if join else await _do()
     if meta.get("coalesced"):
         meta["source"] = "inflight"
     return meta

@@ -121,6 +121,7 @@ class ContainerSandbox(Sandbox):
                     "blocking": True,
                     "timeout": int(self.timeout),
                 },
+                timeout=self.timeout + 15,
             )
             if r.status_code >= 400:
                 return f"Failed to execute: {r.text}"

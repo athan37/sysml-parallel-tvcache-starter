@@ -87,6 +87,42 @@ def cache_stats(trajs: List[dict]) -> Dict[str, float]:
     }
 
 
+def _iter_calls(trajs: List[dict]):
+    """Yield every logged tool call, in rollout order."""
+    for row in trajs:
+        for turn in row.get("turns", []):
+            for call in turn.get("calls", []):
+                yield call
+
+
+def inflight_stats(trajs: List[dict]) -> Dict[str, float]:
+    """Tool time an in-flight join did not execute a second time.
+
+    ``saved_tool_s`` sums the leader's execution for each joined call whose
+    leader was a miss. ``inflight_wait_s`` is how long those joined calls waited.
+    """
+    n_inflight = n_miss = n_hit = 0
+    saved_ms = 0.0
+    wait_ms = 0.0
+    for call in _iter_calls(trajs):
+        source = "inflight" if call.get("coalesced") or call.get("source") == "inflight" else call.get("source")
+        if source == "inflight":
+            n_inflight += 1
+            saved_ms += float(call.get("avoided_tool_ms", 0.0))
+            wait_ms += _tool_ms(call)
+        elif source == "hit":
+            n_hit += 1
+        elif source == "miss":
+            n_miss += 1
+    return {
+        "n_inflight": float(n_inflight),
+        "n_miss": float(n_miss),
+        "n_hit": float(n_hit),
+        "saved_tool_s": saved_ms / 1000.0,
+        "inflight_wait_s": wait_ms / 1000.0,
+    }
+
+
 def epoch_stats(trajs: List[dict]) -> Dict[str, Dict[str, float]]:
     """Hit rate (Figure 5), mean reward (Figure 6), and median tool seconds (Table 2)."""
     grouped: Dict[int, List[dict]] = defaultdict(list)
@@ -96,11 +132,22 @@ def epoch_stats(trajs: List[dict]) -> Dict[str, Dict[str, float]]:
     for epoch, rows in sorted(grouped.items()):
         stats = cache_stats(rows)
         rewards = [float(row.get("reward", 0.0)) for row in rows]
+        calls = list(_iter_calls(rows))
+        complete = [
+            call for call in calls
+            if call.get("cache_hit", call.get("source") == "hit")
+            and not call.get("coalesced")
+            and call.get("source") != "inflight"
+        ]
+        known = [call for call in complete if call.get("producer_epoch") is not None]
+        matched = [call for call in known if call.get("producer_command_ms") is not None]
         out[str(epoch)] = {
             "hit_rate": stats["hit_rate"],
             "n_calls": stats["n_calls"],
             "mean_reward": float(fmean(rewards)) if rewards else 0.0,
             "median_tool_s": stats["median_tool_s"],
+            "matched_producer_command_s": sum(call["producer_command_ms"] for call in matched) / 1000.0,
+            "total_tool_s": sum(_tool_ms(call) for call in calls) / 1000.0,
         }
     return out
 

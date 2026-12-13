@@ -46,6 +46,9 @@ async def _singleflight(key: Tuple[str, str, str], coro_factory):
         t0 = time.perf_counter()
         value, meta = await asyncio.shield(fut)
         dt = (time.perf_counter() - t0) * 1000
+        leader_tool_ms = float(meta.get("tool_ms", 0.0))
+        leader_source = meta.get("source") or ("hit" if meta.get("cache_hit") else "miss")
+        avoided_ms = leader_tool_ms if leader_source == "miss" else 0.0
         return value, {
             **meta,
             "cache_hit": True,
@@ -53,6 +56,9 @@ async def _singleflight(key: Tuple[str, str, str], coro_factory):
             "latency_ms": dt,
             "tool_ms": dt,
             "warmup_ms": 0.0,
+            "leader_tool_ms": leader_tool_ms,
+            "leader_source": leader_source,
+            "avoided_tool_ms": avoided_ms,
         }
     try:
         value = await coro_factory()
