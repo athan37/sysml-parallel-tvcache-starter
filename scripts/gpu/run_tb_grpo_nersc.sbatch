@@ -8,7 +8,7 @@
 #SBATCH --time=00:30:00
 
 # Paper-shaped veRL GRPO on Perlmutter. Pass the GPU account at submit time:
-#   sbatch -A "$GPU_ACCOUNT" scripts/run_tb_grpo_nersc.sbatch
+#   sbatch -A "$GPU_ACCOUNT" scripts/gpu/run_tb_grpo_nersc.sbatch
 # tvcache-rust and the container-manager server stay up for the whole job.
 # Tiny defaults fit a debug slot. Paper scale:
 #   EPOCHS=10 BATCH_SIZE=4 GROUP_SIZE=8 MAX_TASKS=0
@@ -35,7 +35,6 @@ export EPOCHS="${EPOCHS:-2}"
 export BATCH_SIZE="${BATCH_SIZE:-1}"
 export GROUP_SIZE="${GROUP_SIZE:-2}"
 export MAX_TASKS="${MAX_TASKS:-2}"
-export TB_GRPO_BACKEND=verl
 export TB_CACHE_BACKEND=tvcache
 export GPUS="${GPUS:-2}"
 export OUT_DIR="${OUT_DIR:-$root/runs/tb-grpo-$SLURM_JOB_ID}"
@@ -68,5 +67,5 @@ if [[ "$ready" -ne 1 ]]; then
   exit 1
 fi
 
-bash "$root/scripts/run_tb_grpo.sh"
+bash "$root/scripts/gpu/run_tb_grpo.sh"
 echo "Wrote $OUT_DIR"

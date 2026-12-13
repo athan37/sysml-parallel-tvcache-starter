@@ -46,11 +46,11 @@ actor_rollout_ref:
       max_assistant_turns: 16
       max_tool_response_length: 1024
       format: hermes
-      tool_config_path: terminal_bench_grpo/grpo/bash_tool_config.yaml
+      tool_config_path: terminal_bench_grpo/gpu/bash_tool_config.yaml
     agent:
       # One worker so the k rollouts share Design A's in-flight map.
       num_workers: 1
-      agent_loop_config_path: terminal_bench_grpo/grpo/agent_loop_config.yaml
+      agent_loop_config_path: terminal_bench_grpo/gpu/agent_loop_config.yaml
 
 trainer:
   total_epochs: 10

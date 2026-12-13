@@ -1,15 +1,13 @@
-"""Drive terminal-bench GRPO.
+"""Launch veRL GRPO for terminal-bench. This is the GPU trainer.
 
-``--backend memory`` is the CPU protocol: k rollouts, group advantages, a
-sampler reload, and one TCG across epochs. ``--backend verl`` hands the same
-yaml to veRL's ``main_ppo`` so ``update_actor`` steps the weights. Neither
-backend starts or stops tvcache-rust; the job script owns that process.
+The process execs ``verl.trainer.main_ppo``. It does not start or stop
+tvcache-rust; ``scripts/gpu/run_tb_grpo_nersc.sbatch`` owns that server.
+The CPU stand-in is ``python -m terminal_bench_grpo.cpu.train``.
 """
 
 from __future__ import annotations
 
 import argparse
-import asyncio
 import os
 import subprocess
 import sys
@@ -17,17 +15,15 @@ from pathlib import Path
 
 import yaml
 
-from terminal_bench_grpo.grpo.loop import run_training
-from terminal_bench_grpo.grpo.policy import ScriptedPolicy
-from terminal_bench_grpo.grpo.tcg import InProcessTcg
-from terminal_bench_grpo.sandbox import MockSandbox
-from terminal_bench_grpo.tb_tasks import MEDIUM_TASKS, load_tasks
+from terminal_bench_grpo.grpo.dataset import write_tb_parquet
+from terminal_bench_grpo.tb_tasks import load_tasks
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = Path(__file__).with_name("tb_grpo_4b.yaml")
 
 
 def _paper_knobs(document: dict, args: argparse.Namespace) -> dict:
+    """Read epochs, batch, and group size from the yaml unless the CLI overrides them."""
     data = document.get("data") or {}
     trainer = document.get("trainer") or {}
     rollout = document["actor_rollout_ref"]["rollout"]
@@ -39,26 +35,18 @@ def _paper_knobs(document: dict, args: argparse.Namespace) -> dict:
         "model": model,
         "max_tasks": args.max_tasks,
         "tasks_root": Path(args.tasks_root),
-        "use_cache": not args.no_cache,
-        "cache_backend": args.cache_backend,
         "tvcache_host": args.tvcache_host,
         "tvcache_port": args.tvcache_port,
     }
 
 
 def launch_verl(document: dict, args: argparse.Namespace, knobs: dict) -> None:
-    """Exec veRL GRPO. The trainer reloads the sampler after each update_actor."""
-    from terminal_bench_grpo.grpo.dataset import write_tb_parquet
-
+    """Exec veRL GRPO. The trainer reloads the sampler after each ``update_actor``."""
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     tasks = load_tasks(knobs["tasks_root"], knobs["max_tasks"])
     parquet = write_tb_parquet(tasks, out_dir / "train.parquet")
     config_dir = DEFAULT_CONFIG.parent.resolve()
-    reward_path = config_dir / "reward.py"
-    dataset_path = config_dir / "verl_dataset.py"
-    tool_path = config_dir / "bash_tool_config.yaml"
-    agent_path = config_dir / "agent_loop_config.yaml"
     command = [
         sys.executable,
         "-m",
@@ -75,18 +63,17 @@ def launch_verl(document: dict, args: argparse.Namespace, knobs: dict) -> None:
         f"actor_rollout_ref.rollout.n={knobs['group_size']}",
         "algorithm.adv_estimator=grpo",
         "algorithm.norm_adv_by_std_in_grpo=false",
-        f"actor_rollout_ref.rollout.multi_turn.tool_config_path={tool_path}",
-        f"actor_rollout_ref.rollout.agent.agent_loop_config_path={agent_path}",
-        f"custom_reward_function.path={reward_path}",
+        f"actor_rollout_ref.rollout.multi_turn.tool_config_path={config_dir / 'bash_tool_config.yaml'}",
+        f"actor_rollout_ref.rollout.agent.agent_loop_config_path={config_dir / 'agent_loop_config.yaml'}",
+        f"custom_reward_function.path={ROOT / 'terminal_bench_grpo' / 'grpo' / 'reward.py'}",
         "custom_reward_function.name=compute_score",
-        f"data.custom_cls.path={dataset_path}",
+        f"data.custom_cls.path={config_dir / 'verl_dataset.py'}",
         "data.custom_cls.name=TerminalBenchDataset",
     ]
     env = os.environ.copy()
-    pythonpath = os.pathsep.join(
+    env["PYTHONPATH"] = os.pathsep.join(
         [str(ROOT), str(ROOT / "vendor" / "verl"), env.get("PYTHONPATH", "")]
     )
-    env["PYTHONPATH"] = pythonpath
     env["TB_USE_CACHE"] = "0" if args.no_cache else "1"
     env["TB_GROUP_SIZE"] = str(knobs["group_size"])
     env["TVCACHE_HOST"] = knobs["tvcache_host"]
@@ -96,40 +83,12 @@ def launch_verl(document: dict, args: argparse.Namespace, knobs: dict) -> None:
     subprocess.run(command, check=True, cwd=ROOT, env=env)
 
 
-async def _memory(knobs: dict, out_dir: Path) -> None:
-    tasks = load_tasks(knobs["tasks_root"], knobs["max_tasks"])
-    tcg = InProcessTcg()
-    identity = tcg.identity
-    policy = ScriptedPolicy()
-    rows = await run_training(
-        tasks=tasks,
-        policy=policy,
-        tcg=tcg,
-        sandbox_cls=MockSandbox,
-        epochs=knobs["epochs"],
-        batch_size=knobs["batch_size"],
-        group_size=knobs["group_size"],
-        use_cache=knobs["use_cache"],
-        out_path=out_dir / "trajectories.jsonl",
-        cache_backend=knobs["cache_backend"],
-        tvcache_host=knobs["tvcache_host"],
-        tvcache_port=knobs["tvcache_port"],
-    )
-    if tcg.identity != identity:
-        raise RuntimeError("TCG identity changed; the cache process must stay up")
-    print(
-        f"epochs={knobs['epochs']} rollouts={len(rows)} "
-        f"policy_version={policy.version} tcg={tcg.identity} cache={knobs['use_cache']}"
-    )
-
-
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Terminal-bench GRPO with a persistent TCG")
+    """Parse the GPU flags and exec veRL."""
+    parser = argparse.ArgumentParser(description="GPU terminal-bench GRPO via veRL")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
-    parser.add_argument("--backend", choices=["memory", "verl"], default="memory")
-    parser.add_argument("--cache-backend", choices=["memory", "tvcache"], default="memory")
     parser.add_argument("--out-dir", type=Path, default=Path("runs/tb-grpo"))
-    parser.add_argument("--tasks-root", default=str(MEDIUM_TASKS))
+    parser.add_argument("--tasks-root", default="vendor/container-manager/tasks_medium_network_skip")
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--group-size", type=int, default=None)
@@ -140,12 +99,7 @@ def main() -> None:
     parser.add_argument("--no-cache", action="store_true")
     args = parser.parse_args()
     document = yaml.safe_load(args.config.read_text())
-    knobs = _paper_knobs(document, args)
-    args.out_dir.mkdir(parents=True, exist_ok=True)
-    if args.backend == "verl":
-        launch_verl(document, args, knobs)
-        return
-    asyncio.run(_memory(knobs, args.out_dir))
+    launch_verl(document, args, _paper_knobs(document, args))
 
 
 if __name__ == "__main__":

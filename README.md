@@ -87,7 +87,10 @@ docs/
   tvcache-final-poster.pptx                editable final poster
   tvcache-midpoint-poster-v42.pptx         design-source deck (Design A/B/C)
 parallel_tvcache/         Harbor/Pi adapters, model transport, measurement, cache prototype
-terminal_bench_grpo/      terminal-bench GRPO trainer (separate from the Harbor wave)
+terminal_bench_grpo/      terminal-bench GRPO, separate from the Harbor wave
+  gpu/                    veRL trainer. This is the GPU run
+  cpu/                    scripted stand-in for tests. No model
+  grpo/                   shared reward, advantages, and cache
 variants/
   deep-swe-setup/         DeepSWE setup-in-instruction tasks (A0–A3b, B1)
   tmax-easy/              TMax short+bash-only tasks (T1–T2 pipeline proof)
@@ -109,7 +112,9 @@ scripts/
   download_qwen3_5_9b.py      optional: pull weights onto NERSC
   analyze_characterization_wave.sh   parallel-turn fraction for a job prefix
   check_trial.py              post-trial check used by the wave
-  run_tb_grpo.sh              terminal-bench GRPO, cache off then cache on
+  gpu/run_tb_grpo.sh          GPU GRPO via veRL, cache off then cache on
+  gpu/run_tb_grpo_nersc.sbatch  Perlmutter job for that GPU trainer
+  cpu/run_tb_grpo_protocol.sh CPU stand-in used to check the loop, no model
   run_one.sh                  optional local smoke only (k=1 n=1; not the experiment path)
   demo_cache.py               unwired in-memory cache demo
 vendor/                   deep-swe, tvcache-rust, tvclient (gitignored)
@@ -137,7 +142,7 @@ At run time the agent only gets **`instruction.md` + a live container**. Harbor 
 
 ## Terminal-bench GRPO
 
-This trainer is not the Harbor wave. `scripts/run_tb_grpo.sh` runs the CPU protocol (in-process cache, mock sandbox) and can launch veRL with `TB_GRPO_BACKEND=verl`. The Perlmutter script takes the account on the command line: `sbatch -A "$GPU_ACCOUNT" scripts/run_tb_grpo_nersc.sbatch`. Set `TB_CONTAINER_MANAGER` to a container-manager checkout before that GPU job.
+This trainer is not the Harbor wave. The GPU run is `scripts/gpu/`. Submit it with `sbatch -A "$GPU_ACCOUNT" scripts/gpu/run_tb_grpo_nersc.sbatch` after setting `TB_CONTAINER_MANAGER` to a container-manager checkout. `scripts/cpu/run_tb_grpo_protocol.sh` repeats a fixed bash script and does not load a model. `terminal_bench_grpo/grpo/` is the shared scoring and cache code both paths call.
 
 CPU checks, from the repo root after `vendor/tvclient` is installed:
 

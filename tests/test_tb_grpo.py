@@ -20,7 +20,7 @@ from terminal_bench_grpo.grpo.runtime import observe_cached_call
 from terminal_bench_grpo.grpo.advantages import grpo_advantages
 from terminal_bench_grpo.grpo.dataset import write_tb_parquet
 from terminal_bench_grpo.grpo.loop import run_training
-from terminal_bench_grpo.grpo.policy import ScriptedPolicy
+from terminal_bench_grpo.cpu.scripted import ScriptedPolicy
 from terminal_bench_grpo.grpo.reward import compute_score, terminal_bench_reward
 from terminal_bench_grpo.grpo.shelf import WarmShelf, attach_fork_bank
 from terminal_bench_grpo.grpo.tcg import InProcessTcg
