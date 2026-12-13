@@ -1,0 +1,10 @@
+# Overlay notes for vendor/R2E-Gym when using stock R2E agent (optional).
+# Our runner uses deepswe_tvcache/prompts.py instead; keep this as a reference
+# for patching R2E configs:
+#
+# In edit_non_fn_calling.yaml:
+#   - Remove: "Only call one function at a time"
+#   - Add: "You MAY emit multiple independent <function=...> blocks in one response."
+# In agent.py: do not truncate tool_calls[:1]; parse all <function=...> blocks.
+multitool: true
+max_tool_calls_per_turn: 8
