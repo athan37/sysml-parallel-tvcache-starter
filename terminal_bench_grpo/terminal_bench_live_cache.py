@@ -14,7 +14,7 @@ from time import perf_counter, time_ns
 from terminal_bench.agents.terminus_2.terminus_2 import Terminus2
 from tvclient.client import TVCacheClient
 
-from deepswe_tvcache.terminal_bench_cache_scope import (
+from terminal_bench_grpo.terminal_bench_cache_scope import (
     approved_read_paths,
     cache_task_key,
     declared_mounts,

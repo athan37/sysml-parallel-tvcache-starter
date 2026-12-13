@@ -12,13 +12,13 @@ import json
 from pathlib import Path
 from typing import Optional
 
-from deepswe_tvcache.grpo.advantages import grpo_advantages
-from deepswe_tvcache.grpo.policy import Policy
-from deepswe_tvcache.grpo.runtime import ExecutorRuntime, MemoryRuntime
-from deepswe_tvcache.grpo.shelf import WarmShelf, warm_step_bank
+from terminal_bench_grpo.grpo.advantages import grpo_advantages
+from terminal_bench_grpo.grpo.policy import Policy
+from terminal_bench_grpo.grpo.runtime import ExecutorRuntime, MemoryRuntime
+from terminal_bench_grpo.grpo.shelf import WarmShelf, warm_step_bank
 from tvclient import ForkBank
-from deepswe_tvcache.grpo.tcg import InProcessTcg
-from deepswe_tvcache.tb_tasks import TbTask
+from terminal_bench_grpo.grpo.tcg import InProcessTcg
+from terminal_bench_grpo.tb_tasks import TbTask
 
 
 def _batches(tasks: list[TbTask], batch_size: int) -> list[list[TbTask]]:

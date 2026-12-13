@@ -11,8 +11,8 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from deepswe_tvcache.grpo.prompts import chat_messages
-from deepswe_tvcache.tb_tasks import TbTask
+from terminal_bench_grpo.grpo.prompts import chat_messages
+from terminal_bench_grpo.tb_tasks import TbTask
 
 
 def write_tb_parquet(tasks: list[TbTask], path: Path) -> Path:

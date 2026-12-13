@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from deepswe_tvcache.tb_tasks import TbTask
+from terminal_bench_grpo.tb_tasks import TbTask
 
 TB_SYSTEM = """You solve the task in a Linux sandbox by calling the bash tool.
 Each call is a JSON tool call named bash with a single string argument, command.

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Optional, Protocol
 
-from deepswe_tvcache.tb_tasks import TbTask
+from terminal_bench_grpo.tb_tasks import TbTask
 
 
 class Policy(Protocol):
@@ -70,7 +70,7 @@ class VerlActorPolicy:
                 "No veRL actor worker group is attached. "
                 "Launch scripts/run_tb_grpo.sh with TB_GRPO_BACKEND=verl on a GPU node."
             )
-        from deepswe_tvcache.grpo.verl_update import update_policy
+        from terminal_bench_grpo.grpo.verl_update import update_policy
 
         update_policy(self.actor_rollout_wg, None)
         self.version += 1

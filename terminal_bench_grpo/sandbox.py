@@ -10,8 +10,8 @@ from typing import Dict, Optional
 
 import httpx
 
-from deepswe_tvcache.bash_tool import BashToolCall
-from deepswe_tvcache.tool_call import R2EToolCall
+from terminal_bench_grpo.bash_tool import BashToolCall
+from terminal_bench_grpo.tool_call import R2EToolCall
 from tvclient import Sandbox, TestToolCall, ToolCall
 
 

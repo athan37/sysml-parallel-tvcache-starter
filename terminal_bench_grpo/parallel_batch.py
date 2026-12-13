@@ -7,7 +7,7 @@ import hashlib
 import time
 from typing import Dict, List, Optional, Tuple
 
-from deepswe_tvcache.tool_call import R2EToolCall
+from terminal_bench_grpo.tool_call import R2EToolCall
 from tvclient import TvcacheToolExecutor
 
 # Cross-rollout in-flight dedupe: (task_id, prefix_hash, call_serialize) -> Future

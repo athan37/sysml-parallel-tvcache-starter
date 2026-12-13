@@ -30,7 +30,7 @@ run_arm() {
   if [[ "$arm" == "without" ]]; then
     cache_flag=(--no-cache)
   fi
-  python -m deepswe_tvcache.grpo.train \
+  python -m terminal_bench_grpo.grpo.train \
     --backend "$BACKEND" \
     --cache-backend "$CACHE_BACKEND" \
     --epochs "$EPOCHS" \
@@ -42,7 +42,7 @@ run_arm() {
     --out-dir "$OUT_ROOT/$arm" \
     ${cache_flag[@]+"${cache_flag[@]}"}
   if [[ -f "$OUT_ROOT/$arm/trajectories.jsonl" ]]; then
-    python -m deepswe_tvcache.analyze "$OUT_ROOT/$arm/trajectories.jsonl" --out-dir "$OUT_ROOT/$arm"
+    python -m terminal_bench_grpo.analyze "$OUT_ROOT/$arm/trajectories.jsonl" --out-dir "$OUT_ROOT/$arm"
   fi
 }
 

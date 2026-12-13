@@ -1,5 +1,5 @@
 tools:
-  - class_name: deepswe_tvcache.grpo.verl_bash_tool.BashTool
+  - class_name: terminal_bench_grpo.grpo.verl_bash_tool.BashTool
     config:
       type: native
     tool_schema:

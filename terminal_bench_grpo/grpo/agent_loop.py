@@ -17,12 +17,12 @@ from verl.experimental.agent_loop.agent_loop import AgentLoopBase, AgentLoopOutp
 from verl.experimental.agent_loop.tool_parser import ToolParser
 from verl.utils.profiler import simple_timer
 
-from deepswe_tvcache.bash_tool import BashToolCall
-from deepswe_tvcache.grpo.prompts import task_id_from_messages
-from deepswe_tvcache.grpo.reward import format_reward_mark, terminal_bench_reward
-from deepswe_tvcache.grpo.runtime import observe_cached_call
-from deepswe_tvcache.grpo.session import cache_enabled, get_worker_session, sandbox_cls
-from deepswe_tvcache.grpo.shelf import attach_fork_bank
+from terminal_bench_grpo.bash_tool import BashToolCall
+from terminal_bench_grpo.grpo.prompts import task_id_from_messages
+from terminal_bench_grpo.grpo.reward import format_reward_mark, terminal_bench_reward
+from terminal_bench_grpo.grpo.runtime import observe_cached_call
+from terminal_bench_grpo.grpo.session import cache_enabled, get_worker_session, sandbox_cls
+from terminal_bench_grpo.grpo.shelf import attach_fork_bank
 from tvclient import TvcacheToolExecutor
 
 _BASH_SCHEMA = {
@@ -232,6 +232,6 @@ def _command_from_call(tool_call) -> str | None:
 
 
 async def _grade_executor(executor: TvcacheToolExecutor, task_id: str) -> bool:
-    from deepswe_tvcache.grpo.runtime import _grade
+    from terminal_bench_grpo.grpo.runtime import _grade
 
     return await _grade(executor.rollout_sandbox, sandbox_cls(), task_id)

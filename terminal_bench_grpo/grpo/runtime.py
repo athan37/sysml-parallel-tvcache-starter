@@ -9,12 +9,12 @@ from __future__ import annotations
 import time
 from typing import Optional
 
-from deepswe_tvcache.bash_tool import BashToolCall
-from deepswe_tvcache.grpo.reward import terminal_bench_reward
-from deepswe_tvcache.grpo.shelf import attach_fork_bank
-from deepswe_tvcache.grpo.tcg import InProcessTcg
-from deepswe_tvcache.parallel_batch import _prefix_hash, _singleflight
-from deepswe_tvcache.tb_tasks import TbTask
+from terminal_bench_grpo.bash_tool import BashToolCall
+from terminal_bench_grpo.grpo.reward import terminal_bench_reward
+from terminal_bench_grpo.grpo.shelf import attach_fork_bank
+from terminal_bench_grpo.grpo.tcg import InProcessTcg
+from terminal_bench_grpo.parallel_batch import _prefix_hash, _singleflight
+from terminal_bench_grpo.tb_tasks import TbTask
 from tvclient import Sandbox, TvcacheToolExecutor
 
 

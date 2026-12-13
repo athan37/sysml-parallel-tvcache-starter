@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 from typing import Optional
 
-from deepswe_tvcache.sandbox import ContainerSandbox
+from terminal_bench_grpo.sandbox import ContainerSandbox
 from tvclient import ForkBank
 
 _STEP = 0

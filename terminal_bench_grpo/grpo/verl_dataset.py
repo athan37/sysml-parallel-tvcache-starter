@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from verl.utils.dataset.rl_dataset import RLHFDataset
 
-from deepswe_tvcache.grpo.session import note_step_boundary
+from terminal_bench_grpo.grpo.session import note_step_boundary
 
 
 class TerminalBenchDataset(RLHFDataset):

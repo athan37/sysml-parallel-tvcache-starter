@@ -14,18 +14,18 @@ pytest.importorskip("tvclient")
 
 from tvclient import Sandbox
 
-from deepswe_tvcache.analyze import epoch_stats
-from deepswe_tvcache.bash_tool import BashToolCall
-from deepswe_tvcache.grpo.runtime import observe_cached_call
-from deepswe_tvcache.grpo.advantages import grpo_advantages
-from deepswe_tvcache.grpo.dataset import write_tb_parquet
-from deepswe_tvcache.grpo.loop import run_training
-from deepswe_tvcache.grpo.policy import ScriptedPolicy
-from deepswe_tvcache.grpo.reward import compute_score, terminal_bench_reward
-from deepswe_tvcache.grpo.shelf import WarmShelf, attach_fork_bank
-from deepswe_tvcache.grpo.tcg import InProcessTcg
-from deepswe_tvcache.sandbox import grade_test_payload
-from deepswe_tvcache.tb_tasks import TbTask, load_tasks
+from terminal_bench_grpo.analyze import epoch_stats
+from terminal_bench_grpo.bash_tool import BashToolCall
+from terminal_bench_grpo.grpo.runtime import observe_cached_call
+from terminal_bench_grpo.grpo.advantages import grpo_advantages
+from terminal_bench_grpo.grpo.dataset import write_tb_parquet
+from terminal_bench_grpo.grpo.loop import run_training
+from terminal_bench_grpo.grpo.policy import ScriptedPolicy
+from terminal_bench_grpo.grpo.reward import compute_score, terminal_bench_reward
+from terminal_bench_grpo.grpo.shelf import WarmShelf, attach_fork_bank
+from terminal_bench_grpo.grpo.tcg import InProcessTcg
+from terminal_bench_grpo.sandbox import grade_test_payload
+from terminal_bench_grpo.tb_tasks import TbTask, load_tasks
 
 
 class FakeSandbox(Sandbox):

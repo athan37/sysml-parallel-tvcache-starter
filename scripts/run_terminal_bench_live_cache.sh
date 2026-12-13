@@ -48,5 +48,5 @@ if [[ -n "${TB_CLI_DRIVER:-}" ]]; then
 else
   cli=(-m terminal_bench.cli.tb.main)
 fi
-"$python" "${cli[@]}" run --agent-import-path deepswe_tvcache.terminal_bench_live_cache:LiveCachedTerminus2 \
+"$python" "${cli[@]}" run --agent-import-path terminal_bench_grpo.terminal_bench_live_cache:LiveCachedTerminus2 \
   --agent-kwarg "api_base=$OPENAI_BASE_URL" "$@"

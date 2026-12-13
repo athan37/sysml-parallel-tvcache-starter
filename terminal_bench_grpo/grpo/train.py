@@ -17,11 +17,11 @@ from pathlib import Path
 
 import yaml
 
-from deepswe_tvcache.grpo.loop import run_training
-from deepswe_tvcache.grpo.policy import ScriptedPolicy
-from deepswe_tvcache.grpo.tcg import InProcessTcg
-from deepswe_tvcache.sandbox import MockSandbox
-from deepswe_tvcache.tb_tasks import MEDIUM_TASKS, load_tasks
+from terminal_bench_grpo.grpo.loop import run_training
+from terminal_bench_grpo.grpo.policy import ScriptedPolicy
+from terminal_bench_grpo.grpo.tcg import InProcessTcg
+from terminal_bench_grpo.sandbox import MockSandbox
+from terminal_bench_grpo.tb_tasks import MEDIUM_TASKS, load_tasks
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = Path(__file__).with_name("tb_grpo_4b.yaml")
@@ -48,7 +48,7 @@ def _paper_knobs(document: dict, args: argparse.Namespace) -> dict:
 
 def launch_verl(document: dict, args: argparse.Namespace, knobs: dict) -> None:
     """Exec veRL GRPO. The trainer reloads the sampler after each update_actor."""
-    from deepswe_tvcache.grpo.dataset import write_tb_parquet
+    from terminal_bench_grpo.grpo.dataset import write_tb_parquet
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

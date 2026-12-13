@@ -87,7 +87,7 @@ docs/
   tvcache-final-poster.pptx                editable final poster
   tvcache-midpoint-poster-v42.pptx         design-source deck (Design A/B/C)
 parallel_tvcache/         Harbor/Pi adapters, model transport, measurement, cache prototype
-deepswe_tvcache/          terminal-bench GRPO trainer (separate from the Harbor wave)
+terminal_bench_grpo/      terminal-bench GRPO trainer (separate from the Harbor wave)
 variants/
   deep-swe-setup/         DeepSWE setup-in-instruction tasks (A0–A3b, B1)
   tmax-easy/              TMax short+bash-only tasks (T1–T2 pipeline proof)
